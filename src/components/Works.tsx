@@ -211,7 +211,7 @@ function WorksCarousel({ onOpen }: { onOpen: (id: WorkId) => void }) {
   const n = WORKS.length;
   const [index, setIndex] = useState(0);
   const go = (d: number) => setIndex((i) => (i + d + n) % n);
-  const touchX = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   return (
     <div className="relative md:px-16">
@@ -224,12 +224,15 @@ function WorksCarousel({ onOpen }: { onOpen: (id: WorkId) => void }) {
 
       <div
         className="grid overflow-hidden"
-        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+        style={{ touchAction: "pan-y" }}
+        onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
-          if (touchX.current === null) return;
-          const dx = e.changedTouches[0].clientX - touchX.current;
-          touchX.current = null;
-          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+          if (!touch.current) return;
+          const dx = e.changedTouches[0].clientX - touch.current.x;
+          const dy = e.changedTouches[0].clientY - touch.current.y;
+          touch.current = null;
+          // only a clearly horizontal swipe flips the slide; vertical scrolling passes through
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
         }}
       >
         {WORKS.map((w, i) => {
